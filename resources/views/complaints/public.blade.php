@@ -488,7 +488,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             Laporan Terbaru
                         </h2>
                     </div>
-                    <div class="p-6 space-y-4 max-h-96 overflow-y-auto">
+                    <div class="p-6 space-y-4 max-h-[1000px] overflow-y-auto">
                         @forelse($recentComplaints as $complaint)
                             <div class="flex items-start space-x-4 border-l-4 border-blue-500 pl-4 py-3 hover:bg-blue-50 transition-colors rounded-lg">
                                 
@@ -569,6 +569,10 @@ document.addEventListener('DOMContentLoaded', function() {
                         @empty
                             <p class="text-gray-500">Belum ada laporan terbaru.</p>
                         @endforelse
+                        <!-- Tambahkan ini untuk pagination -->
+                        <div class="px-6 py-4 border-t border-gray-200">
+                            {{ $recentComplaints->links() }}
+                        </div>
                     </div>
                 </div>
             </div>

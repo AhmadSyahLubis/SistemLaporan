@@ -565,6 +565,17 @@ document.addEventListener('DOMContentLoaded', function() {
                                         <div class="line-clamp-2">
                                             {{ $complaint->description }}
                                         </div>
+                                        @if(strlen($complaint->description) > 50)
+                                            <div class="mt-1">
+                                                <button type="button" 
+                                                        onclick="showFullDescription({{ $complaint->id }}); return false;" 
+                                                        class="text-blue-500 text-xs hover:underline mt-1"
+                                                        data-description="{{ htmlspecialchars($complaint->description, ENT_QUOTES, 'UTF-8') }}"
+                                                        aria-label="Lihat deskripsi lengkap">
+                                                    Lihat selengkapnya
+                                                </button>
+                                            </div>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-3">
                                         @if($complaint->type === 'pengaduan')
@@ -626,9 +637,11 @@ document.addEventListener('DOMContentLoaded', function() {
                                                     <!-- Tampilkan tombol "Lihat Balasan" jika teks panjang -->
                                                     @if(strlen($complaint->admin_response) > 50)
                                                     <button type="button" 
-                                                        onclick="openResponseModal({{ $complaint->id }})" 
-                                                        class="text-blue-500 text-xs hover:underline font-medium flex items-center text-left">
-                                                        <i class="fas fa-eye mr-1"></i>Lihat Balasan Lengkap
+                                                        onclick="showFullResponse('{{ addslashes($complaint->admin_response) }}'); return false;"
+                                                        class="text-blue-500 text-xs hover:underline font-medium flex items-center text-left"
+                                                        data-response="{{ htmlspecialchars($complaint->admin_response, ENT_QUOTES, 'UTF-8') }}"
+                                                        title="Lihat balasan lengkap">
+                                                        <i class="fas fa-eye mr-1"></i>Lihat balasan lengkapnya
                                                     </button>
 
                                                     @endif
@@ -724,15 +737,7 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
         </footer>
 
-        <!-- Modal untuk menampilkan gambar full -->
-        <div id="imageModal" class="fixed inset-0 bg-black bg-opacity-70 hidden flex items-center justify-center z-50 p-4">
-            <div class="relative max-w-4xl w-full">
-                <button onclick="closeImageModal()" class="absolute -top-12 right-0 text-white text-3xl hover:text-gray-300 transition">
-                    <i class="fas fa-times"></i>
-                </button>
-                <img id="modalImage" src="" class="w-full h-auto rounded-lg shadow-lg">
-            </div>
-        </div>
+        
 
         <!-- Delete Confirmation -->
         <div id="deleteModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 p-4">
@@ -761,41 +766,9 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
         </div>
 
-        <!-- Modal untuk Balasan Admin - FIXED -->
-        <div id="responseModal" class="fixed inset-0 bg-black bg-opacity-70 hidden flex items-center justify-center z-50 p-4">
-            <div class="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-hidden modal-enter">
-                <!-- Modal Header -->
-                <div class="flex justify-between items-center p-6 border-b border-gray-200">
-                    <div class="flex items-center">
-                        <i class="fas fa-user-tie text-blue-500 text-xl mr-3"></i>
-                        <h3 class="text-lg font-semibold text-gray-800">Balasan Admin</h3>
-                    </div>
-                    <button onclick="closeResponseModal()" class="text-gray-400 hover:text-gray-600 text-xl transition">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
+        
                 
-                <!-- Modal Content -->
-                <div class="p-6 overflow-y-auto max-h-[60vh]">
-                    <!-- Info Waktu -->
-                    <div class="flex items-center text-sm text-gray-500 mb-4">
-                        <i class="fas fa-clock mr-2"></i>
-                        <span id="responseTime">-</span>
-                    </div>
-                    
-                    <!-- Isi Balasan -->
-                    <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-r-lg">
-                        <p id="responseContent" class="text-gray-700 leading-relaxed whitespace-pre-line"></p>
-                    </div>
-                </div>
                 
-                <!-- Modal Footer -->
-                <div class="flex justify-end p-6 border-t border-gray-200 bg-gray-50">
-                    <button onclick="closeResponseModal()" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition font-medium">
-                        <i class="fas fa-times mr-2"></i>Tutup
-                    </button>
-                </div>
-            </div>
         </div>
 
         <script>
@@ -913,9 +886,224 @@ document.addEventListener('DOMContentLoaded', function() {
                     closeImageModal();
                     closeResponseModal();
                     closeDeleteModal();
+                    document.getElementById('descriptionModal').classList.add('hidden');
                 }
             });
         </script>
-    </div>
+
+        <!-- Modal untuk Deskripsi Lengkap -->
+        <div id="descriptionModal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+                <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+                    <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+                </div>
+                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+                <div class="inline-block w-full max-w-3xl overflow-hidden text-left align-bottom transition-all transform bg-white rounded-lg shadow-xl sm:my-8 sm:align-middle sm:max-w-2xl">
+                    <div class="px-6 py-4 bg-white">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 id="modalTitle" class="text-xl font-semibold text-gray-900">Isi Laporan Lengkap</h3>
+                            <button id="closeDescriptionModal" type="button" class="text-gray-400 hover:text-gray-500 focus:outline-none">
+                                <span class="sr-only">Tutup</span>
+                                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="mt-2">
+                            <p id="modalDescriptionContent" class="whitespace-pre-line text-gray-700"></p>
+                        </div>
+                    </div>
+                    <div class="px-6 py-3 bg-gray-50 sm:flex sm:flex-row-reverse">
+                        <button type="button" id="closeDescriptionModalBtn" class="w-full px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm">
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal untuk Balasan Lengkap -->
+        <div id="responseModal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+                <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+                    <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+                </div>
+                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+                <div class="inline-block w-full max-w-3xl overflow-hidden text-left align-bottom transition-all transform bg-white rounded-lg shadow-xl sm:my-8 sm:align-middle sm:max-w-2xl">
+                    <div class="px-6 py-4 bg-white">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 id="responseModalTitle" class="text-xl font-semibold text-gray-900">Balasan Lengkap</h3>
+                            <button id="closeResponseModal" type="button" class="text-gray-400 hover:text-gray-500 focus:outline-none">
+                                <span class="sr-only">Tutup</span>
+                                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="mt-2">
+                            <p id="modalResponseContent" class="whitespace-pre-line text-gray-700"></p>
+                        </div>
+                    </div>
+                    <div class="px-6 py-3 bg-gray-50 sm:flex sm:flex-row-reverse">
+                        <button type="button" id="closeResponseModalBtn" class="w-full px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm">
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        </div>
+
+        <script>
+// Fungsi untuk menampilkan deskripsi lengkap
+function showFullDescription(complaintId) {
+    try {
+        // Dapatkan tombol yang diklik
+        const button = document.querySelector(`button[onclick*="showFullDescription(${complaintId})"]`);
+        if (!button) {
+            console.warn('Tombol tidak ditemukan untuk ID:', complaintId);
+            return;
+        }
+
+        // Dapatkan deskripsi dari atribut data
+        const rawDescription = button.getAttribute('data-description') || '';
+        
+        // Dekode HTML entities
+        const txt = document.createElement('textarea');
+        txt.innerHTML = rawDescription;
+        const fullDescription = txt.value;
+
+        // Set konten modal
+        const descriptionContent = document.getElementById('modalDescriptionContent');
+        const modalTitle = document.getElementById('modalTitle');
+        
+        if (!descriptionContent || !modalTitle) {
+            console.error('Elemen modal tidak ditemukan');
+            return;
+        }
+
+        // Update konten modal
+        descriptionContent.textContent = fullDescription;
+        modalTitle.textContent = `Isi Laporan Lengkap`;
+        
+        // Tampilkan modal
+        const modal = document.getElementById('descriptionModal');
+        modal.classList.remove('hidden');
+        
+        // Fokus ke tombol close untuk aksesibilitas
+        const closeButton = document.getElementById('closeDescriptionModal');
+        if (closeButton) {
+            closeButton.focus();
+        }
+        
+    } catch (error) {
+        console.error('Terjadi kesalahan saat menampilkan deskripsi:', error);
+        alert('Terjadi kesalahan saat menampilkan deskripsi lengkap');
+    }
+}
+
+// Fungsi untuk menutup modal deskripsi
+function closeDescriptionModal() {
+    const modal = document.getElementById('descriptionModal');
+    if (modal) {
+        modal.classList.add('hidden');
+    }
+}
+
+// Fungsi untuk menutup modal balasan
+function closeResponseModal() {
+    const modal = document.getElementById('responseModal');
+    if (modal) {
+        modal.classList.add('hidden');
+    }
+}
+
+// Fungsi untuk menampilkan balasan lengkap
+function showFullResponse(responseText) {
+    try {
+        const responseContent = document.getElementById('modalResponseContent');
+        if (!responseContent) {
+            console.error('Elemen modal balasan tidak ditemukan');
+            return;
+        }
+
+        // Dekode HTML entities
+        const txt = document.createElement('textarea');
+        txt.innerHTML = responseText || '';
+        const fullResponse = txt.value;
+
+        // Set konten modal
+        responseContent.textContent = fullResponse;
+        
+        // Tampilkan modal
+        const modal = document.getElementById('responseModal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            
+            // Fokus ke tombol close untuk aksesibilitas
+            const closeButton = document.getElementById('closeResponseModal');
+            if (closeButton) {
+                closeButton.focus();
+            }
+        }
+    } catch (error) {
+        console.error('Terjadi kesalahan saat menampilkan balasan:', error);
+        alert('Terjadi kesalahan saat menampilkan balasan lengkap');
+    }
+}
+
+// Event listener untuk tombol close
+document.addEventListener('DOMContentLoaded', function() {
+    // Untuk modal deskripsi
+    const closeDescButton = document.getElementById('closeDescriptionModal');
+    if (closeDescButton) {
+        closeDescButton.addEventListener('click', closeDescriptionModal);
+    }
+    
+    const closeDescButton2 = document.getElementById('closeDescriptionModalBtn');
+    if (closeDescButton2) {
+        closeDescButton2.addEventListener('click', closeDescriptionModal);
+    }
+    
+    const descModal = document.getElementById('descriptionModal');
+    if (descModal) {
+        descModal.addEventListener('click', function(event) {
+            if (event.target === descModal) {
+                closeDescriptionModal();
+            }
+        });
+    }
+    
+    // Untuk modal balasan
+    const closeRespButton = document.getElementById('closeResponseModal');
+    if (closeRespButton) {
+        closeRespButton.addEventListener('click', closeResponseModal);
+    }
+    
+    const closeRespButton2 = document.getElementById('closeResponseModalBtn');
+    if (closeRespButton2) {
+        closeRespButton2.addEventListener('click', closeResponseModal);
+    }
+    
+    const respModal = document.getElementById('responseModal');
+    if (respModal) {
+        respModal.addEventListener('click', function(event) {
+            if (event.target === respModal) {
+                closeResponseModal();
+            }
+        });
+    }
+    
+    // Tutup modal dengan tombol Escape
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            closeDescriptionModal();
+            closeResponseModal();
+        }
+    });
+});
+</script>
+
 </body>
 </html>

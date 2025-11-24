@@ -184,7 +184,7 @@
                                     {{-- Kategori --}}
                                     <td class="px-4 py-2 border">
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
-                                            {{ ucfirst($complaint->category) }}
+                                            {{ $categories[$complaint->category] ?? ucfirst(str_replace('_', ' ', $complaint->category)) }}
                                         </span>
                                     </td>
 
@@ -286,6 +286,11 @@
                             @endforelse
                         </tbody>
                     </table>
+                    
+                    <!-- Pagination -->
+                    <div class="mt-6">
+                        {{ $recentComplaints->links() }}
+                    </div>
                 </div>
             </div>
         </div>

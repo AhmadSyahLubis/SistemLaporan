@@ -55,7 +55,7 @@ class ComplaintController extends Controller
             });
         }
 
-        $complaints = $query->paginate(10);
+        $complaints = $query->paginate(5);
 
         // Data untuk filter dropdown
         $categories = $this->getCategories();
@@ -76,8 +76,7 @@ class ComplaintController extends Controller
         // Ambil 10 pengaduan publik terbaru
         $recentComplaints = \App\Models\Complaint::where('is_public', 1)
                                 ->latest()
-                                ->take(10)
-                                ->get();
+                                ->paginate(5);
 
         // Statistik (opsional, kalau mau tampil di halaman)
         $stats = [
@@ -322,11 +321,11 @@ class ComplaintController extends Controller
             'resolved' => Complaint::where('status', 'resolved')->count(),
             'rejected' => Complaint::where('status', 'rejected')->count(),
         ];
-
+        
+        // Mengambil data laporan dengan pagination
         $recentComplaints = Complaint::with('user')
             ->latest()
-            ->take(10)
-            ->get();
+            ->paginate(5);
 
         $categoryStats = Complaint::selectRaw('category, count(*) as count')
             ->groupBy('category')
@@ -436,7 +435,7 @@ class ComplaintController extends Controller
             });
         }
 
-        $complaints = $query->paginate(15);
+        $complaints = $query->paginate(5);
 
         // Data untuk filter dropdown
         $categories = $this->getCategories();
