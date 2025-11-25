@@ -641,7 +641,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="mb-4">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Kategori</label>
                         <div class="p-3 bg-gray-100 border border-gray-200 rounded-lg">
-                            {{ ucfirst($complaint->category) }}
+                            {{ ucfirst(str_replace('_', ' ', $complaint->category)) }}
                         </div>
                     </div>
 
